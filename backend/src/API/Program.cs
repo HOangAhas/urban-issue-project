@@ -88,15 +88,27 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    try
+    var logger = services.GetRequiredService<ILogger<Program>>();
+
+    const int maxAttempts = 12;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++)
     {
-        var context = services.GetRequiredService<AppDbContext>();
-        await DbInitializer.SeedAsync(context, app.Environment.IsDevelopment());
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred during database migration or seeding.");
+        try
+        {
+            var context = services.GetRequiredService<AppDbContext>();
+            await DbInitializer.SeedAsync(context, app.Environment.IsDevelopment());
+            break;
+        }
+        catch (Exception ex) when (attempt < maxAttempts)
+        {
+            logger.LogWarning(ex, "Database is not ready yet. Retrying {Attempt}/{MaxAttempts}...", attempt, maxAttempts);
+            await Task.Delay(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred during database migration or seeding.");
+            throw;
+        }
     }
 }
 

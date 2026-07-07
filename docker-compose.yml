@@ -1,34 +1,44 @@
-version: "3.9"
 services:
   db:
-    image: postgres:16
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: urban-issue-db
     environment:
-      POSTGRES_DB: urban_issue_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "UrbanIssue@2026Strong!"
+      MSSQL_PID: "Developer"
     ports:
-      - "5432:5432"
+      - "1433:1433"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - sql_data:/var/opt/mssql
 
   backend:
     build:
       context: ./backend
-      dockerfile: src/API/Dockerfile
-    ports:
-      - "5001:8080"
+      dockerfile: Dockerfile
+    container_name: urban-issue-api
     depends_on:
       - db
     environment:
-      - ConnectionStrings__DefaultConnection=Host=db;Database=urban_issue_db;Username=postgres;Password=postgres
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=UrbanIssueDB;User Id=sa;Password=UrbanIssue@2026Strong!;Encrypt=False;TrustServerCertificate=True;MultipleActiveResultSets=True"
+      Jwt__Issuer: "UrbanIssueAPI"
+      Jwt__Audience: "UrbanIssueClient"
+      Jwt__Key: "UrbanIssueDockerSecretKey_2026_ChangeMe_123456"
+      Jwt__AccessTokenMinutes: "30"
+      Jwt__RefreshTokenDays: "7"
+      Frontend__AllowedOrigins__0: "http://localhost:5173"
+    ports:
+      - "5000:10000"
 
   frontend:
     build:
       context: ./frontend
-    ports:
-      - "5173:80"
+      dockerfile: Dockerfile
+    container_name: urban-issue-frontend
     depends_on:
       - backend
+    ports:
+      - "5173:80"
 
 volumes:
-  db_data:
+  sql_data:
