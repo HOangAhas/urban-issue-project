@@ -1,0 +1,42 @@
+# IDE/editor
+.vs/
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Environment/secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Backend build outputs
+backend/**/bin/
+backend/**/obj/
+backend/src/API/wwwroot/uploads/
+
+# Test/build temp
+.verify-build/
+TestResults/
+coverage/
+
+# Docker/local tooling
+docker-compose.override.yml
+
+# Visual Studio user files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates

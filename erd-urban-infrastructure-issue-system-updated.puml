@@ -1,0 +1,348 @@
+@startuml erd-urban-infrastructure-issue-system-updated
+
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam class {
+  BackgroundColor White
+  BorderColor #666666
+  ArrowColor #666666
+  FontSize 12
+}
+
+' =====================================================
+' ERD - Urban Infrastructure Issue Reporting System
+' Updated for .NET 10 + Clean Architecture + EF Core
+' =====================================================
+
+entity "Role" as Role {
+  * Id : int <<PK>>
+  --
+  Name : varchar(50) <<UK>>
+  Description : varchar(255)
+  IsSystem : bit
+}
+
+entity "User" as User {
+  * Id : guid <<PK>>
+  --
+  FullName : varchar(100)
+  Email : varchar(150) <<UK>>
+  PasswordHash : varchar(255)
+  PhoneNumber : varchar(20)
+  RoleId : int <<FK>>
+  DepartmentId : int? <<FK>>
+  IsActive : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+}
+
+entity "RefreshToken" as RefreshToken {
+  * Id : int <<PK>>
+  --
+  UserId : guid <<FK>>
+  TokenHash : varchar(255)
+  ExpiresAt : datetime
+  RevokedAt : datetime?
+  CreatedAt : datetime
+}
+
+entity "Category" as Category {
+  * Id : int <<PK>>
+  --
+  Name : varchar(100) <<UK>>
+  Description : text
+  IsActive : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+}
+
+entity "Area" as Area {
+  * Id : int <<PK>>
+  --
+  Name : varchar(100)
+  ParentAreaId : int? <<FK>>
+  Code : varchar(20) <<UK>>
+  IsActive : bit
+}
+
+entity "Department" as Department {
+  * Id : int <<PK>>
+  --
+  Name : varchar(150) <<UK>>
+  Description : text
+  IsActive : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+}
+
+entity "DepartmentCategory" as DepartmentCategory {
+  * DepartmentId : int <<PK,FK>>
+  * CategoryId : int <<PK,FK>>
+}
+
+entity "DepartmentArea" as DepartmentArea {
+  * DepartmentId : int <<PK,FK>>
+  * AreaId : int <<PK,FK>>
+}
+
+entity "RoutingRule" as RoutingRule {
+  * Id : int <<PK>>
+  --
+  CategoryId : int <<FK>>
+  AreaId : int <<FK>>
+  DepartmentId : int <<FK>>
+  PriorityOrder : int
+  IsActive : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+}
+
+entity "SLAConfig" as SLAConfig {
+  * Id : int <<PK>>
+  --
+  CategoryId : int <<FK>>
+  Priority : varchar(20)
+  DurationHours : int
+  WarningBeforeHours : int
+  EscalateAfterHours : int
+  IsActive : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+}
+
+entity "Report" as Report {
+  * Id : guid <<PK>>
+  --
+  CitizenId : guid <<FK>>
+  CategoryId : int <<FK>>
+  AreaId : int <<FK>>
+  DepartmentId : int? <<FK>>
+  AssignedStaffId : guid? <<FK>>
+  DuplicateOfReportId : guid? <<FK>>
+  Title : varchar(150)
+  Description : text
+  Address : varchar(255)
+  Latitude : decimal(9,6)
+  Longitude : decimal(9,6)
+  Priority : varchar(20)
+  Status : varchar(20)
+  DueAt : datetime?
+  IsEscalated : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+  AcknowledgedAt : datetime?
+  ResolvedAt : datetime?
+  ClosedAt : datetime?
+}
+
+entity "ReportImage" as ReportImage {
+  * Id : int <<PK>>
+  --
+  ReportId : guid <<FK>>
+  ImageUrl : varchar(500)
+  OriginalFileName : varchar(255)
+  ContentType : varchar(100)
+  FileSizeBytes : bigint
+  UploadedAt : datetime
+}
+
+entity "StatusUpdate" as StatusUpdate {
+  * Id : int <<PK>>
+  --
+  ReportId : guid <<FK>>
+  UpdatedByUserId : guid <<FK>>
+  OldStatus : varchar(20)
+  NewStatus : varchar(20)
+  Note : text
+  CreatedAt : datetime
+}
+
+entity "StatusUpdateImage" as StatusUpdateImage {
+  * Id : int <<PK>>
+  --
+  StatusUpdateId : int <<FK>>
+  ImageUrl : varchar(500)
+  OriginalFileName : varchar(255)
+  ContentType : varchar(100)
+  FileSizeBytes : bigint
+  UploadedAt : datetime
+}
+
+entity "Upvote" as Upvote {
+  * Id : int <<PK>>
+  --
+  ReportId : guid <<FK>>
+  UserId : guid <<FK>>
+  CreatedAt : datetime
+}
+
+entity "Comment" as Comment {
+  * Id : int <<PK>>
+  --
+  ReportId : guid <<FK>>
+  UserId : guid <<FK>>
+  Content : text
+  IsComplaint : bit
+  CreatedAt : datetime
+  UpdatedAt : datetime?
+}
+
+entity "AssignmentHistory" as AssignmentHistory {
+  * Id : int <<PK>>
+  --
+  ReportId : guid <<FK>>
+  DepartmentId : int <<FK>>
+  AssignedStaffId : guid? <<FK>>
+  AssignedByUserId : guid? <<FK>>
+  AssignmentType : varchar(20)
+  AssignedAt : datetime
+  UnassignedAt : datetime?
+}
+
+entity "Notification" as Notification {
+  * Id : int <<PK>>
+  --
+  UserId : guid <<FK>>
+  ReportId : guid? <<FK>>
+  Type : varchar(30)
+  Title : varchar(150)
+  Message : text
+  IsRead : bit
+  ReadAt : datetime?
+  CreatedAt : datetime
+}
+
+entity "EscalationLog" as EscalationLog {
+  * Id : int <<PK>>
+  --
+  ReportId : guid <<FK>>
+  EscalatedByUserId : guid? <<FK>>
+  EscalatedToUserId : guid? <<FK>>
+  EscalatedToDepartmentId : int? <<FK>>
+  Reason : text
+  EscalationLevel : int
+  CreatedAt : datetime
+}
+
+entity "AuditLog" as AuditLog {
+  * Id : int <<PK>>
+  --
+  UserId : guid? <<FK>>
+  Action : varchar(100)
+  EntityType : varchar(50)
+  EntityId : varchar(50)
+  Detail : text
+  IpAddress : varchar(45)
+  CreatedAt : datetime
+}
+
+' ===== Relationships =====
+Role ||--o{ User : "has role"
+Department ||--o{ User : "employs"
+User ||--o{ RefreshToken : "owns"
+
+Department ||--o{ DepartmentCategory : "handles"
+Category ||--o{ DepartmentCategory : "assigned to"
+
+Department ||--o{ DepartmentArea : "covers"
+Area ||--o{ DepartmentArea : "assigned to"
+
+Category ||--o{ RoutingRule : "routes by category"
+Area ||--o{ RoutingRule : "routes by area"
+Department ||--o{ RoutingRule : "receives routed reports"
+
+Category ||--o{ SLAConfig : "defines SLA"
+
+Category ||--o{ Report : "classifies"
+Area ||--o{ Report : "located in"
+Department ||--o{ Report : "currently routed to"
+User ||--o{ Report : "creates (Citizen)"
+User ||--o{ Report : "currently assigned (Staff)"
+Report ||--o{ Report : "duplicate of"
+
+Report ||--o{ ReportImage : "has images"
+Report ||--o{ StatusUpdate : "has status history"
+User ||--o{ StatusUpdate : "performs update"
+StatusUpdate ||--o{ StatusUpdateImage : "has proof images"
+
+Report ||--o{ Upvote : "receives"
+User ||--o{ Upvote : "gives"
+
+Report ||--o{ Comment : "has comments"
+User ||--o{ Comment : "writes"
+
+Report ||--o{ AssignmentHistory : "has assignments"
+Department ||--o{ AssignmentHistory : "assigned department"
+User ||--o{ AssignmentHistory : "assigned staff"
+User ||--o{ AssignmentHistory : "assigned by"
+
+User ||--o{ Notification : "receives"
+Report ||--o{ Notification : "triggers"
+
+Report ||--o{ EscalationLog : "has escalations"
+User ||--o{ EscalationLog : "escalated by"
+User ||--o{ EscalationLog : "escalated to user"
+Department ||--o{ EscalationLog : "escalated to department"
+
+User ||--o{ AuditLog : "performs action"
+
+Area ||--o{ Area : "parent area"
+
+' ===== Recommended Enum Values =====
+note right of Report
+  ReportStatus:
+  - New
+  - Assigned
+  - InProgress
+  - Resolved
+  - Closed
+  - Rejected
+
+  ReportPriority:
+  - Low
+  - Medium
+  - High
+  - Urgent
+end note
+
+note right of Notification
+  NotificationType:
+  - Assigned
+  - SlaWarning
+  - SlaOverdue
+  - Escalated
+  - StatusChanged
+end note
+
+note right of AssignmentHistory
+  AssignmentType:
+  - Auto
+  - Manual
+  - Reassigned
+end note
+
+' ===== Recommended Constraints / Indexes for EF Core Fluent API =====
+note bottom
+  Recommended unique constraints:
+  - User.Email
+  - Role.Name
+  - Area.Code
+  - Category.Name
+  - Department.Name
+  - SLAConfig(CategoryId, Priority)
+  - Upvote(ReportId, UserId)
+  - DepartmentCategory(DepartmentId, CategoryId)
+  - DepartmentArea(DepartmentId, AreaId)
+  - RoutingRule(CategoryId, AreaId, DepartmentId)
+
+  Recommended indexes:
+  - Report(Status, CreatedAt)
+  - Report(CategoryId, AreaId, Status)
+  - Report(DepartmentId, Status, DueAt)
+  - Report(AssignedStaffId, Status)
+  - Report(Latitude, Longitude)
+  - Notification(UserId, IsRead, CreatedAt)
+end note
+
+@enduml
